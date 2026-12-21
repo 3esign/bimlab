@@ -1,0 +1,12 @@
+{
+  "name": "bimlab",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "BIMLab v2 — 3D Teren, Iskop, Temelji, osnovni Zid i Stub + živi desni panel sa izgledima (stari v1 sačuvan u referenca-v1/)",
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node --test tests/v2-core.test.js",
+    "serve": "node tools/serve.mjs"
+  }
+}

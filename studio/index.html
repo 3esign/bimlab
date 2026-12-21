@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="sr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BIMLab — 3D Teren, Temelji i Izgledi</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- GORNJA TRAKA ALATA -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">BL</span>
+      <span class="brand-name">BIMLab</span>
+      <span class="brand-sub">3D Teren → Temelji</span>
+    </div>
+
+    <nav class="tool-groups" aria-label="Osnovni alati">
+      <div class="tool-group">
+        <button class="tool-btn active" data-tool="select" title="Izaberi element ili briši sa Delete (1)">
+          <span class="t-ic">↖</span><span>Izaberi</span>
+        </button>
+      </div>
+
+      <div class="tool-group" data-label="Teren">
+        <button class="tool-btn" data-tool="terrain-draw" title="Nacrtaj parcelu, dodaj visinske tačke ili uvezi CSV (2)">
+          <span class="t-ic">⛰</span><span>Teren</span>
+        </button>
+        <button class="tool-btn" data-tool="terrain-dem" title="Preuzmi stvarni reljef po koordinatama (3)">
+          <span class="t-ic">🌐</span><span>Preuzmi</span>
+        </button>
+        <button class="tool-btn" data-tool="excavation" title="Nacrtaj pravougaoni iskop / plato (4)">
+          <span class="t-ic">▭</span><span>Iskop</span>
+        </button>
+      </div>
+
+      <div class="tool-group" data-label="Temelji">
+        <button class="tool-btn" data-tool="strip" title="Crtaj temeljnu traku u 3D (5)">
+          <span class="t-ic">━</span><span>Traka</span>
+        </button>
+        <button class="tool-btn" data-tool="slab" title="Crtaj temeljnu ploču (pravougaonik) u 3D (6)">
+          <span class="t-ic">▦</span><span>Ploča</span>
+        </button>
+        <button class="tool-btn" data-tool="pad" title="Postavi temelj samac / stopu klikom (7)">
+          <span class="t-ic">▪</span><span>Samac</span>
+        </button>
+      </div>
+
+      <div class="tool-group" data-label="Konstrukcija">
+        <button class="tool-btn" data-tool="wall" title="Crtaj osnovni zid — automatski seda na temelj (8)">
+          <span class="t-ic">▯</span><span>Zid</span>
+        </button>
+        <button class="tool-btn" data-tool="column" title="Postavi osnovni stub — automatski seda na samac/temelj (9)">
+          <span class="t-ic">▮</span><span>Stub</span>
+        </button>
+        <button class="tool-btn" data-tool="floor-slab" title="Crtaj međuspratnu ploču — automatski seda na vrh zidova (0)">
+          <span class="t-ic">▬</span><span>Sprat</span>
+        </button>
+        <button class="tool-btn" data-tool="door" title="Postavi vrata klikom na zid (D)">
+          <span class="t-ic">🚪</span><span>Vrata</span>
+        </button>
+        <button class="tool-btn" data-tool="window" title="Postavi prozor klikom na zid (W)">
+          <span class="t-ic">⊞</span><span>Prozor</span>
+        </button>
+      </div>
+    </nav>
+
+    <div class="top-actions">
+      <button id="btn-undo" class="act-btn" title="Poništi (Ctrl+Z)" disabled>↶</button>
+      <button id="btn-redo" class="act-btn" title="Ponovi (Ctrl+Y)" disabled>↷</button>
+      <button id="btn-starter" class="act-btn" title="Učitaj primer kuće na padini">Primer</button>
+      <button id="btn-clear" class="act-btn" title="Očisti elemente i kreni od prazne parcele">Novo</button>
+      <button id="btn-save-json" class="act-btn" title="Sačuvaj projekat kao JSON">JSON</button>
+      <button id="btn-export-ifc" class="act-btn" title="Izvezi IFC 4.3">IFC</button>
+      <a class="ref-link" href="../referenca-v1/studio/index.html" target="_blank" rel="noopener" title="Otvori stari BIMLab v1 kao referencu u novom tabu">Referenca v1 ↗</a>
+    </div>
+  </header>
+
+  <!-- GLAVNI RADNI PROSTOR: 3D PROZOR LEVO + PANEL IZGLEDA DESNO -->
+  <main class="workspace">
+    <!-- CENTRALNI 3D PROZOR -->
+    <section class="viewport-pane" aria-label="3D prozor">
+      <div id="viewport-3d" class="viewport-canvas-host"></div>
+
+      <!-- Kontrole kamere (gore desno u 3D prozoru) -->
+      <div class="camera-bar">
+        <button class="cam-btn" data-cam="iso" title="3D perspektiva">3D</button>
+        <button class="cam-btn" data-cam="top" title="Osnova odozgo">Osnova</button>
+        <button class="cam-btn" data-cam="south" title="Pogled sa Juga">J</button>
+        <button class="cam-btn" data-cam="north" title="Pogled sa Severa">S</button>
+        <button class="cam-btn" data-cam="east" title="Pogled sa Istoka">I</button>
+        <button class="cam-btn" data-cam="west" title="Pogled sa Zapada">Z</button>
+        <button class="cam-btn" data-cam="fit" title="Uklopi ceo teren">⊡</button>
+        <button id="btn-toggle-dims" class="cam-btn active" title="Prikaži ili sakrij 3D kote dužina">Kote</button>
+      </div>
+
+      <!-- Diskretna kartica parametara aktivnog alata (gore levo u 3D prozoru) -->
+      <aside id="tool-panel" class="tool-panel"></aside>
+
+      <!-- Lebdeća oznaka dužine/kote dok crtaš -->
+      <div id="live-badge" class="live-badge hidden"></div>
+
+      <!-- Bedž izvora terena + statusna traka dole -->
+      <div class="status-bar">
+        <span id="status-coords" class="st-mono">X: 0.00  Y: 0.00  Z: 0.00 m</span>
+        <span id="status-hint" class="st-hint">Klikni na alat gore ili povuci mišem za rotaciju 3D prikaza.</span>
+        <span id="status-qty" class="st-qty">Iskop: 0 m³ · Beton: 0 m³ · Zid: 0 m²</span>
+      </div>
+    </section>
+
+    <!-- DESNI PANEL SA IZGLEDIMA I PRESEKOM -->
+    <aside class="elevations-pane" aria-label="Desni panel sa izgledima">
+      <div class="elv-header">
+        <div>
+          <h2>Izgledi i presek</h2>
+          <div id="terrain-source-badge" class="source-badge">Teren</div>
+        </div>
+        <label class="sec-slider-wrap" title="Pomeraj ravan preseka A-A po Y osi">
+          <span>Presek Y=<strong id="sec-y-val">0.0</strong> m</span>
+          <input id="sec-y-slider" type="range" min="-10" max="10" step="0.5" value="0">
+        </label>
+      </div>
+      <div id="elevations-list" class="elevations-list"></div>
+    </aside>
+  </main>
+
+  <!-- MODAL ZA UVEĆAN IZGLED / PREUZIMANJE SVG-a -->
+  <div id="svg-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modal-title">Izgled</h3>
+        <div class="modal-btns">
+          <button id="btn-download-svg" class="act-btn">Preuzmi SVG</button>
+          <button id="btn-close-modal" class="act-btn">Zatvori ✕</button>
+        </div>
+      </div>
+      <div id="modal-svg-host" class="modal-svg-host"></div>
+    </div>
+  </div>
+
+  <input id="file-csv-input" type="file" accept=".csv,.xyz,.txt" class="hidden">
+  <input id="file-json-input" type="file" accept=".json" class="hidden">
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
